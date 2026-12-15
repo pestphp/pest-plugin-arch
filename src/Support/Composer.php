@@ -13,6 +13,34 @@ use Pest\TestSuite;
 final class Composer
 {
     /**
+     * @template TValue
+     *
+     * @param  callable(): TValue  $callback
+     * @return TValue
+     */
+    public static function withoutNewLoaders(callable $callback): mixed
+    {
+        $loaders = ClassLoader::getRegisteredLoaders();
+
+        try {
+            return $callback();
+        } finally {
+            foreach (ClassLoader::getRegisteredLoaders() as $vendorDirectory => $loader) {
+                $original = $loaders[$vendorDirectory] ?? null;
+
+                if ($loader === $original) {
+                    continue;
+                }
+
+                $loader->unregister();
+
+                // Unregistering a replacement also clears the directory from Composer's registry.
+                $original?->register();
+            }
+        }
+    }
+
+    /**
      * Gets the list of namespaces defined in the "composer.json" file.
      *
      * @return array<int, string>
