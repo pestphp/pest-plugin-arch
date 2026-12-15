@@ -26,9 +26,16 @@ final class Composer
             return $callback();
         } finally {
             foreach (ClassLoader::getRegisteredLoaders() as $vendorDirectory => $loader) {
-                if (! array_key_exists($vendorDirectory, $loaders)) {
-                    $loader->unregister();
+                $original = $loaders[$vendorDirectory] ?? null;
+
+                if ($loader === $original) {
+                    continue;
                 }
+
+                $loader->unregister();
+
+                // Unregistering a replacement also clears the directory from Composer's registry.
+                $original?->register();
             }
         }
     }

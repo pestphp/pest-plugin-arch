@@ -46,3 +46,38 @@ it('removes composer loaders registered during a callback', function () {
     expect($result)->toBe('done')
         ->and(ClassLoader::getRegisteredLoaders())->not->toHaveKey($vendorDirectory);
 });
+
+it('restores the original composer loader when another uses the same vendor directory', function (bool $throws) {
+    $vendorDirectory = __DIR__.'/Fixtures/ScopedVendor';
+    $original = new ClassLoader($vendorDirectory);
+    $replacement = new ClassLoader($vendorDirectory);
+    $original->register();
+
+    try {
+        $callback = function () use ($replacement, $vendorDirectory, $throws) {
+            $replacement->register(true);
+
+            expect(ClassLoader::getRegisteredLoaders()[$vendorDirectory])->toBe($replacement);
+
+            if ($throws) {
+                throw new RuntimeException('Callback failed');
+            }
+        };
+
+        if ($throws) {
+            expect(fn () => Composer::withoutNewLoaders($callback))->toThrow(RuntimeException::class, 'Callback failed');
+        } else {
+            Composer::withoutNewLoaders($callback);
+        }
+
+        expect(ClassLoader::getRegisteredLoaders()[$vendorDirectory] ?? null)->toBe($original)
+            ->and(in_array([$original, 'loadClass'], spl_autoload_functions(), true))->toBeTrue()
+            ->and(in_array([$replacement, 'loadClass'], spl_autoload_functions(), true))->toBeFalse();
+    } finally {
+        $replacement->unregister();
+        $original->unregister();
+    }
+})->with([
+    'callback returns' => false,
+    'callback throws' => true,
+]);
