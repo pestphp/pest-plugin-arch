@@ -10,6 +10,8 @@ use Pest\Arch\Options\LayerOptions;
 use Pest\Arch\Repositories\ObjectsRepository;
 use PHPUnit\Architecture\Asserts\Dependencies\Elements\ObjectUses;
 use PHPUnit\Architecture\Elements\ObjectDescription;
+use PHPUnit\Architecture\Enums\ObjectType;
+use ReflectionClass;
 
 /**
  * @internal
@@ -28,8 +30,18 @@ final class LayerFactory
     /**
      * Make a new Layer using the given name.
      */
-    public function make(LayerOptions $options, string $name, bool $onlyUserDefinedUses = true): Layer
+    public function make(LayerOptions $options, string $name, bool $onlyUserDefinedUses = true, bool $resolveInternalClasses = false): Layer
     {
+        $descriptions = $this->objectsStorage->allByNamespace($name, $onlyUserDefinedUses);
+
+        if ($descriptions === [] && $resolveInternalClasses) {
+            $internalClass = $this->internalClassDescription($name);
+
+            if ($internalClass !== null) {
+                $descriptions = [$internalClass];
+            }
+        }
+
         $objects = array_map(function (ObjectDescription $object) use ($options): ObjectDescription {
 
             if ($object instanceof VendorObjectDescription) {
@@ -58,7 +70,7 @@ final class LayerFactory
             );
 
             return $object;
-        }, $this->objectsStorage->allByNamespace($name, $onlyUserDefinedUses));
+        }, $descriptions);
 
         $layer = str_contains($name, '*')
             ? Layer::fromBase($objects)->leaveByNameRegex('/'.strtr(preg_quote($name, '/'), ['\\*' => '[^\\\\]+']).'/')
@@ -73,5 +85,35 @@ final class LayerFactory
         }
 
         return $layer;
+    }
+
+    /**
+     * Describe an explicitly named internal PHP class or interface.
+     */
+    private function internalClassDescription(string $name): ?ObjectDescription
+    {
+        if (! class_exists($name, false) && ! interface_exists($name, false)) {
+            return null;
+        }
+
+        $reflection = new ReflectionClass($name);
+
+        if (! $reflection->isInternal() || $reflection->getName() !== $name) {
+            return null;
+        }
+
+        $description = new ObjectDescription;
+        $description->name = $reflection->getName();
+        $description->reflectionClass = $reflection;
+        $description->path = '';
+        $description->stmts = [];
+        $description->uses = new ObjectUses([]);
+        $description->type = match (true) {
+            $reflection->isEnum() => ObjectType::_ENUM,
+            $reflection->isInterface() => ObjectType::_INTERFACE,
+            default => ObjectType::_CLASS,
+        };
+
+        return $description;
     }
 }

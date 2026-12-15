@@ -69,7 +69,7 @@ final class Blueprint
             $targetLayer = $this->layerFactory->make($options, $targetValue, false);
 
             foreach ($this->dependencies->values as $dependency) {
-                $dependencyLayer = $this->layerFactory->make($options, $dependency->value);
+                $dependencyLayer = $this->layerFactory->make($options, $dependency->value, resolveInternalClasses: true);
 
                 try {
                     $this->assertDoesNotDependOn($targetLayer, $dependencyLayer);
@@ -196,7 +196,7 @@ final class Blueprint
             }
 
             foreach ($this->target->value as $targetValue) {
-                $dependencyLayer = $this->layerFactory->make($options, $targetValue);
+                $dependencyLayer = $this->layerFactory->make($options, $targetValue, resolveInternalClasses: true);
 
                 try {
                     $this->assertDoesNotDependOn($namespaceLayer, $dependencyLayer);
