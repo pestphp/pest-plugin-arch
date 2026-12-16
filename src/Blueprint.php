@@ -23,6 +23,7 @@ use PHPUnit\Architecture\Elements\ObjectDescription;
 use PHPUnit\Architecture\Services\ServiceContainer;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\ExpectationFailedException;
+use Throwable;
 
 /**
  * @internal
@@ -262,7 +263,7 @@ final class Blueprint
         }
 
         $nodes = ServiceContainer::$nodeFinder->findInstanceOf(
-            $dependOnObject->stmts,
+            $this->getStatements($dependOnObject),
             $class,
         );
 
@@ -290,5 +291,31 @@ final class Blueprint
         assert($path !== null);
 
         return new Violation($path, $startLine, $endLine);
+    }
+
+    /**
+     * Gets the statements of the given object, parsing its file again when they were released.
+     *
+     * @return array<Node>
+     */
+    private function getStatements(ObjectDescription $object): array
+    {
+        if (($object->stmts ?? []) !== []) {
+            return $object->stmts;
+        }
+
+        $contents = is_file($object->path) ? file_get_contents($object->path) : false;
+
+        if ($contents === false) {
+            return [];
+        }
+
+        try {
+            $ast = ServiceContainer::$parser->parse($contents);
+        } catch (Throwable) {
+            return [];
+        }
+
+        return $ast === null ? [] : ServiceContainer::$nodeTraverser->traverse($ast);
     }
 }

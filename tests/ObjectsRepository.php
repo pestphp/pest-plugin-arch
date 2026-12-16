@@ -91,3 +91,20 @@ it('returns empty when prefix has no valid directories', function () {
 
     expect($result)->toBeEmpty();
 });
+
+it('does not keep the syntax tree of scanned objects', function () {
+    $sut = new ObjectsRepository([
+        'Tests' => [
+            __DIR__,
+        ],
+    ]);
+
+    $result = $sut->allByNamespace('Tests\Fixtures\Models');
+
+    expect($result)->not->toBeEmpty();
+
+    foreach ($result as $object) {
+        expect($object->stmts)->toBe([])
+            ->and($object->uses)->not->toBeNull();
+    }
+});
