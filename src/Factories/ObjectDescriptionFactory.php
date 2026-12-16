@@ -54,6 +54,10 @@ final class ObjectDescriptionFactory
                     static fn (string $use): bool => (! $onlyUserDefinedUses || self::isUserDefined($use)) && ! self::isSameLayer($object, $use),
                 )
             ));
+
+            // The syntax tree is only needed to build the description; keeping it would
+            // retain the whole AST of every scanned file for the lifetime of the process.
+            $object->stmts = [];
         }
 
         return $object;
