@@ -37,7 +37,8 @@ final class LayerFactory
         if ($descriptions === [] && $resolveInternalClasses) {
             $internalClass = $this->internalClassDescription($name);
 
-            if ($internalClass !== null) {
+            if ($internalClass instanceof ObjectDescription) {
+                $name = $internalClass->name;
                 $descriptions = [$internalClass];
             }
         }
@@ -98,7 +99,7 @@ final class LayerFactory
 
         $reflection = new ReflectionClass($name);
 
-        if (! $reflection->isInternal() || $reflection->getName() !== $name) {
+        if (! $reflection->isInternal() || strcasecmp($reflection->getName(), ltrim($name, '\\')) !== 0) {
             return null;
         }
 

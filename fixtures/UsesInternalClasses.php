@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Fixtures\Misc;
+namespace Fixtures;
 
 use ArrayObject;
 use PDO;
