@@ -113,6 +113,10 @@ final class Blueprint
 
                 $line = $lineFinder($path);
 
+                if ($line === 0 && isset($object->reflectionClass)) {
+                    $line = (int) $object->reflectionClass->getStartLine();
+                }
+
                 $file = file($path);
 
                 if (is_array($file)) {
