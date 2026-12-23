@@ -7,6 +7,8 @@ namespace Pest\Arch\Factories;
 use Pest\Arch\Objects\ObjectDescription;
 use Pest\Arch\Objects\VendorObjectDescription;
 use Pest\Arch\Support\PhpCoreExpressions;
+use PhpParser\Node;
+use PhpParser\Node\Name;
 use PHPUnit\Architecture\Asserts\Dependencies\Elements\ObjectUses;
 use PHPUnit\Architecture\Services\ServiceContainer;
 use ReflectionClass;
@@ -55,9 +57,12 @@ final class ObjectDescriptionFactory
                 )
             ));
 
-            // The syntax tree is no longer needed once the object is described, and keeping it for every
-            // parsed file would hold most of the memory of an arch run...
-            $object->stmts = [];
+            // Only names and core expressions are read again, to locate a violation. Keeping the rest of the
+            // syntax tree for every parsed file would hold most of the memory of an arch run...
+            $object->stmts = ServiceContainer::$nodeFinder->find(
+                $object->stmts,
+                static fn (Node $node): bool => $node instanceof Name || in_array($node::class, PhpCoreExpressions::$ENABLED, true),
+            );
         }
 
         return $object;
